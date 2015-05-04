@@ -57,7 +57,7 @@ func SavePersonWithPet (person *Person) error {
 
 Now we'll need to write a corresponding function for finding a Person and their Pet (if any). In this example, we're going to sacrifice atomicity for the simplicity that comes with writing the relationship code in go. If you wanted to preserve atomicity, you would need to write a lua script and execute the script as part of a transaction. Future versions of Zoom might make writing custom lua scripts easier so if atomicity is important for your use case, you might want to wait to migrate.
 
-```
+``` go
 func FindPersonWithPet (id string, person *Person) error {
     if err := Persons.Find(id, person); err != nil {
         return err
