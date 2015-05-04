@@ -36,7 +36,7 @@ type Pet struct {
 }
 ```
 
-Now we can define a SavePersonWithPet function which will preserve the relationship. Since we'll be sending Redis commands manually, we'll need to install the [Redis driver](https://github.com/garyburd/redigo) that zoom uses and import it with `import "github.com/garyburd/redigo"`. The package name for the driver is "redis".
+Now we can define a SavePersonWithPet function which will preserve the relationship:
 
 ``` go
 func SavePersonWithPet (person *Person) error {
@@ -55,7 +55,7 @@ func SavePersonWithPet (person *Person) error {
 }
 ```
 
-Now we'll need to write a corresponding function for finding a Person and their Pet (if any). In this example, we're going to sacrifice atomicity for the simplicity that comes with writing the relationship code in go. If you wanted to preserve atomicity, you would need to write a lua script and execute the script as part of a transaction. Future versions of Zoom might make writing custom lua scripts easier so if atomicity is important for your use case, you might want to wait to migrate.
+Now we'll need to write a corresponding function for finding a Person and their Pet (if any). In this example, we're going to sacrifice atomicity for the simplicity that comes with writing the relationship code in go.
 
 ``` go
 func FindPersonWithPet (id string, person *Person) error {
@@ -72,8 +72,9 @@ func FindPersonWithPet (id string, person *Person) error {
 }
 ```
 
-Now we have everything we need to keep track of the Person -> Pet relationship. For one-to-many or many-to-many relationships, you would need to use a slice of strings called PetIds instead of just a single string for the PetId. Zoom is perfectly capable of saving a slice of strings as a field inside a struct, so all you have to do is iterate through those ids and find the corresponding models (it's best to do it in a single transaction).
+If you wanted to preserve atomicity, you would need to write a lua script and execute the script as part of a transaction. Future versions of Zoom will export commonly used ReplyHandlers to make it easier to scan a response from a lua script or Redis command into a model, and therefore easier to preserve atomicity with custom commands. If atomicity is important to you, you might want to wait to migrate.
 
+For one-to-many or many-to-many relationships, you would need to use a slice of strings called PetIds instead of just a single string for the PetId. Zoom is perfectly capable of saving a slice of strings as a field inside a struct, so all you have to do is iterate through those ids and find the corresponding models (it's best to do it in a single transaction).
 
 #### Registering a Model Type
 
