@@ -47,3 +47,46 @@ SADD Person:all foo
 # Index the Age field in a sorted set
 ZADD Person:Age 27 foo
 ```
+
+### Find
+
+You might be able to guess how find works based on the description of Save. Find simply gets all the fields from the hash in Redis and scans them into a model type. As a more concrete example, the following code:
+
+``` go
+p := &Person{}
+if err := Persons.Find("foo", p); err != nil {
+    // handle error
+}
+```
+
+Will result in the following Redis command:
+
+``` bash
+HMGET Person:foo Name Age
+```
+
+Then Zoom will simply convert the reply from Redis back into the types of the original fields and set the field values using reflection.
+
+### Delete
+
+Again, the inner-workings of Delete might be obvious if you understand Save. The following happens when you delete a model:
+
+1. The main hash for the model is deleted with the DEL command.
+2. The model is removed from the set of all model ids for a specific type.
+3. The model is removed from any field indexes.
+
+So if you run the following code:
+
+``` go
+if _, err := Persons.Delete("foo"); err != nil {
+    // handle error
+}
+```
+
+Here are the Redis commands that will be executed:
+
+``` bash
+DEL Person:foo
+SREM Person:all foo
+ZREM Person:Age foo
+```
