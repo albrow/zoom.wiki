@@ -1,7 +1,7 @@
-Under the Hood
---------------
-
 This wiki page describes how Zoom works under the hood. In particular, it describes what commands Zoom sends to Redis when you call Save, Find, etc. and how indexes and queries work.
+
+Basic Operations
+----------------
 
 ### Save
 
@@ -48,6 +48,18 @@ SADD Person:all foo
 ZADD Person:Age 27 foo
 ```
 
+You can change the name that Zoom uses for a given field with the `redis` struct tag. So if we wanted the Age field to be stored as a lowercase field in Redis, we could use the following:
+
+``` go
+type Person struct {
+    Name string
+    Age  int     `redis:"age"`
+    zoom.DefaultData
+}
+```
+
+Using the struct tag `redis:"-"` has special meaning and tells Zoom that you do not want the field to be stored in Redis at all.
+
 ### Find
 
 You might be able to guess how find works based on the description of Save. Find simply gets all the fields from the hash in Redis and scans them into a model type. As a more concrete example, the following code:
@@ -89,4 +101,76 @@ Here are the Redis commands that will be executed:
 DEL Person:foo
 SREM Person:all foo
 ZREM Person:Age foo
+```
+
+Queries and Indexes
+-------------------
+
+For these examples we're going to define a new model type:
+
+``` go
+type IndexedModel struct {
+    Int    int    `zoom:"index"`
+    Bool   bool   `zoom:"index"`
+    String string `zoom:"index"`
+}
+```
+
+### Numeric Indexes
+
+You already have seen a little bit about how numeric indexes work. Zoom stores numeric indexes as a sorted set, where each score corresponds to a field value, and each member is the id of some model. So if we saved a model like so:
+
+```
+model := &IndexedModel{
+    Int: 5,
+}
+if err := IndexedModels.Save(model); err != nil {
+   // handle error
+}
+```
+
+The index would be saved with the following Redis command:
+
+``` bash
+ZADD IndexedModel:Int 5 foo
+```
+
+Note that we are again pretending that the id assigned to the model was "foo" for simplicity. The same basic rule applies for other types of numeric fields, such as floats and uints.
+
+### Bool Indexes
+
+Indexes on bool fields work very similar to numeric fields. There is just an extra conversion step where true is converted to a score of 1 and false is converted to a score of 0. So if we saved a model with the Bool field set like so:
+
+```
+model := &IndexedModel{
+    Bool: true,
+}
+if err := IndexedModels.Save(model); err != nil {
+   // handle error
+}
+```
+
+The bool index would be saved with the following Redis command:
+
+``` bash
+ZADD IndexedModel:Bool 1 foo
+```
+
+### String Indexes
+
+String indexes are a little different, because we cannot use strings as scores for sorted sets in Redis. So instead, Zoom relies on a workaround. String indexes are stored as sorted sets where all the scores are 0 and each member has the following format: `value\0id`, where `\0` is the NULL character. So if we saved a model with the String field set like so:
+
+```
+model := &IndexedModel{
+    String: "bar",
+}
+if err := IndexedModels.Save(model); err != nil {
+   // handle error
+}
+```
+
+The string index would be saved with the following Redis command:
+
+``` bash
+ZADD IndexedModel:String 0 "bar\x00foo"
 ```
