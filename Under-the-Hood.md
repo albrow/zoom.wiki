@@ -7,7 +7,14 @@ Basic Operations
 
 When you call Save, a few things happen:
 
-First, if the model does not have an id, Zoom randomly generates one and assigns it via the SetId method. The id is [generated here](https://github.com/albrow/zoom/blob/v0.9.0/util.go#L229) and consists of the current unix time with millisecond precision (encoded in base-36) and a randomly generated string that is 16 characters long.  
+First, if you have embedded `RandomId` in your model struct, `ModelId` has not previously been called, and the Id property is an empty string, Zoom randomly generates an Id for the model. The id is [generated here](https://github.com/albrow/zoom/blob/v0.9.2/util.go#L245) and consists of 4 components:
+
+1. The current UTC unix time with second precision
+2. An atomic counter which is always 4 characters long and cycles
+   through the range of 0 to 11,316,496
+3. A unique hardware identifier based on the MAC address of the
+   current machine
+4. A pseudo-randomly generated sequence of 6 characters
 
 Second, the exported fields in the struct are converted to a form Redis can understand, namely they are all converted to a slice of bytes. Primitive fields (string, int, uint, float64, etc) are converted via the [redis driver](https://github.com/garyburd/redigo). Non-nil pointer fields are dereferenced and their underlying values are stored. Nil pointer fields are stored as "NULL". All other fields are converted to binary encoding via the [gob package](https://golang.org/pkg/encoding/gob/). The conversion [occurs here](https://github.com/albrow/zoom/blob/v0.9.0/model.go#L312). Once all the fields are converted, they are stored in Redis hash via the HMSET command. The key used for the model hash is exposed via the [ModelKey method](http://godoc.org/github.com/albrow/zoom#ModelType.ModelKey).
 
