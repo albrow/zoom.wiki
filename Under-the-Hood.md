@@ -11,7 +11,7 @@ First, if you have embedded `RandomId` in your model struct, `ModelId` has not p
 
 1. The current UTC unix time with second precision
 2. An atomic counter which is always 4 characters long and cycles
-   through the range of 0 to 11,316,496
+   through the range of 0 to 11,316,495
 3. A unique hardware identifier based on the MAC address of the
    current machine
 4. A pseudo-randomly generated sequence of 6 characters
